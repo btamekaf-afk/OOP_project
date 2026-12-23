@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>КБЖУ</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <nav>
+    <a href="{{ url_for('index') }}">КБЖУ</a>
+    {% if g.user %}
+      <a href="{{ url_for('profile') }}">Профиль</a>
+      <a href="{{ url_for('diary') }}">Дневник</a>
+      <a href="{{ url_for('products') }}">Мои продукты</a>
+      <a href="{{ url_for('activity') }}">Активность</a>
+      <a href="{{ url_for('analysis') }}">Анализ</a>
+      <form method="post" action="{{ url_for('logout') }}">
+        <button>Выйти ({{ g.user.username }})</button>
+      </form>
+    {% else %}
+      <a href="{{ url_for('login') }}">Вход</a>
+      <a href="{{ url_for('register') }}">Регистрация</a>
+    {% endif %}
+  </nav>
+  <main>
+    {% for message in get_flashed_messages() %}
+      <p class="flash">{{ message }}</p>
+    {% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

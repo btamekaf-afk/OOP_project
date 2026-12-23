@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="columns">
+  <section class="col">
+    <h2>{{ "Изменить продукт" if product else "Новый продукт" }}</h2>
+    <form method="post">
+      <input name="name" placeholder="Название" value="{{ product.name if product }}" required>
+      <input name="kcal" placeholder="Ккал на 100 г" value="{{ product.kcal if product }}" required>
+      <input name="protein" placeholder="Белки, г" value="{{ product.protein if product }}" required>
+      <input name="fat" placeholder="Жиры, г" value="{{ product.fat if product }}" required>
+      <input name="carbs" placeholder="Углеводы, г" value="{{ product.carbs if product }}" required>
+      <button>Сохранить</button>
+    </form>
+  </section>
+
+  <section class="col">
+    <h2>Мои продукты</h2>
+    <form class="row" action="{{ url_for('products') }}">
+      <input name="q" value="{{ q }}" placeholder="Поиск">
+      <select name="sort" onchange="sortProducts(this.value)">
+        {% for key, label in [('new', 'Сначала новые'), ('name', 'По названию'),
+                              ('kcal', 'Меньше калорий'), ('protein', 'Больше белка')] %}
+          <option value="{{ key }}" {% if sort == key %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+      <button>Найти</button>
+    </form>
+    <p>
+      {% if show_all or q %}
+        <a href="{{ url_for('products') }}">Показать последние 5</a>
+      {% else %}
+        <a href="{{ url_for('products', all=1, sort=sort) }}">Показать все мои продукты</a>
+      {% endif %}
+    </p>
+    <div class="scroll">
+      {% for p in items %}
+        <div class="row" data-id="{{ p.id }}" data-name="{{ p.name }}" data-kcal="{{ p.kcal }}" data-protein="{{ p.protein }}" data-fat="{{ p.fat }}" data-carbs="{{ p.carbs }}">
+          <span title="{{ p.name }}"><b>{{ p.name|truncate(30, True, '…', 0) }}</b><br>
+            {{ p.kcal }} ккал, Б {{ p.protein }}, Ж {{ p.fat }}, У {{ p.carbs }}</span>
+          <a class="btn-outline" href="{{ url_for('products', product_id=p.id) }}">Изменить</a>
+          <form method="post" action="{{ url_for('delete_product', product_id=p.id) }}">
+            <button>Удалить</button>
+          </form>
+        </div>
+      {% else %}<p>Ничего не найдено</p>{% endfor %}
+    </div>
+  </section>
+</div>
+<script>
+function sortProducts(by) {
+  const list = document.querySelector('.scroll');
+  const rows = Array.from(list.querySelectorAll('.row'));
+
+  rows.sort((a, b) => {
+    const x = a.dataset, y = b.dataset;
+    if (by === 'name') return x.name.localeCompare(y.name, 'ru');
+    if (by === 'kcal') return x.kcal - y.kcal;
+    if (by === 'protein') return y.protein - x.protein;
+    return y.id - x.id;  // сначала новые
+  });
+
+  rows.forEach(row => list.appendChild(row));
+
+  // чтобы «Показать все» запомнило выбранную сортировку
+  const link = document.querySelector('a[href*="all=1"]');
+  if (link) {
+    const url = new URL(link.href);
+    url.searchParams.set('sort', by);
+    link.href = url;
+  }
+}
+</script>
+{% endblock %}

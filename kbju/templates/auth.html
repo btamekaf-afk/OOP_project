@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ title }}</h1>
+<form method="post">
+  <input name="username" placeholder="Логин" maxlength="50" required>
+  <input name="password" type="password" placeholder="Пароль" required>
+  <button>{{ title }}</button>
+</form>
+{% endblock %}

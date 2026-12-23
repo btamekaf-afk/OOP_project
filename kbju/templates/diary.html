@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+
+{% macro result(p) %}
+<form method="post" action="{{ url_for('add_entry') }}">
+  <p title="{{ p.name }}"><b>{{ p.name|truncate(30, True, '…', 0) }}</b>: {{ p.kcal }} ккал, Б {{ p.protein }}, Ж {{ p.fat }}, У {{ p.carbs }} (на 100 г)</p>
+  <input type="hidden" name="date" value="{{ day }}">
+  <input type="hidden" name="name" value="{{ p.name }}">
+  <input type="hidden" name="kcal" value="{{ p.kcal }}">
+  <input type="hidden" name="protein" value="{{ p.protein }}">
+  <input type="hidden" name="fat" value="{{ p.fat }}">
+  <input type="hidden" name="carbs" value="{{ p.carbs }}">
+  <div class="row">
+    <input type="number" name="grams" placeholder="Вес, г" min="1" max="5000" step="0.1" required>
+    <button>Добавить</button>
+  </div>
+</form>
+{% endmacro %}
+
+{% block content %}
+<h1>Дневник</h1>
+<div class="columns">
+  <section class="col">
+    <form>
+      <input type="hidden" name="mode" value="{{ mode }}">
+      <input type="date" name="date" value="{{ day }}" min="2000-01-01"
+             onchange="if (this.value && this.validity.valid) this.form.submit()">
+    </form>
+    {% if norm %}
+      <p>Съедено <b>{{ total.kcal|round|int }}</b> из <b>{{ goal }}</b> ккал</p>
+      <progress value="{{ total.kcal }}" max="{{ goal }}"></progress>
+      <p><b>
+        {% if diff > 0 %}Осталось съесть: {{ diff }} ккал
+        {% elif diff < 0 %}Перебор: {{ -diff }} ккал
+        {% else %}Ровно по норме{% endif %}
+      </b></p>
+      <p>Белки: {{ total.protein|round|int }} из {{ norm.protein }} г<br>
+         Жиры: {{ total.fat|round|int }} из {{ norm.fat }} г<br>
+         Углеводы: {{ total.carbs|round|int }} из {{ norm.carbs }} г</p>
+      <p>Норма {{ norm.kcal }} + доп. нагрузка {{ extra_kcal|round|int }} ккал
+        {% for w in extra %}<br>• {{ w.name|truncate(30, True, '…', 0) }}: {{ w.kcal|round|int }} ккал{% endfor %}</p>
+    {% else %}
+      <p><b>Съедено: {{ total.kcal|round|int }} ккал</b></p>
+      <p><a href="{{ url_for('profile') }}">Заполните профиль</a>, чтобы увидеть норму</p>
+    {% endif %}
+    <div class="scroll">
+      {% for e in entries %}
+        <div class="row">
+          <span title="{{ e.name }}">{{ e.name|truncate(30, True, '…', 0) }}, {{ e.grams }} г: {{ e.kcal|round|int }} ккал</span>
+          <form method="post" action="{{ url_for('delete_entry', entry_id=e.id) }}">
+            <button>Удалить</button>
+          </form>
+        </div>
+      {% else %}<p>За этот день записей нет</p>{% endfor %}
+    </div>
+  </section>
+
+  <section class="col">
+    <p>
+      <div class="row">
+        <a class="{{ 'btn' if mode == 'search' else 'btn-outline' }}"
+          href="{{ url_for('diary', date=day, mode='search') }}">Поиск продукта</a>
+        <a class="{{ 'btn' if mode == 'manual' else 'btn-outline' }}"
+          href="{{ url_for('diary', date=day, mode='manual') }}">Ввести вручную</a>
+      </div>
+    </p>
+
+    {% if offer %}
+      <form method="post" action="{{ url_for('save_offer') }}" class="flash">
+        <input type="hidden" name="date" value="{{ day }}">
+        <p>Сохранить «{{ offer.name }}» в «Мои продукты»?</p>
+        <div class="row">
+          <button name="answer" value="yes">Да</button>
+          <button name="answer" value="no">Нет</button>
+        </div>
+      </form>
+    {% endif %}
+
+    {% if mode == 'manual' %}
+      <form method="post" action="{{ url_for('add_entry') }}">
+        <input type="hidden" name="date" value="{{ day }}">
+        <input type="hidden" name="mode" value="manual">
+        <input name="name" placeholder="Название" required>
+        <input name="kcal" placeholder="Ккал на 100 г" required>
+        <input name="protein" placeholder="Белки на 100 г" required>
+        <input name="fat" placeholder="Жиры на 100 г" required>
+        <input name="carbs" placeholder="Углеводы на 100 г" required>
+        <input type="number" name="grams" placeholder="Вес, г" min="1" max="5000" step="0.1" required>
+        <button>Добавить</button>
+      </form>
+    {% else %}
+      <form class="row">
+        <input type="hidden" name="date" value="{{ day }}">
+        <input name="q" value="{{ q }}" placeholder="Название продукта" required>
+        <button>Найти</button>
+      </form>
+      {% if q %}
+        <div class="scroll">
+          <h3>Мои продукты</h3>
+          {% for p in own %}{{ result(p) }}{% else %}<p>Ничего не найдено</p>{% endfor %}
+          <h3>Open Food Facts</h3>
+          {% for p in found %}{{ result(p) }}{% else %}<p>Ничего не найдено</p>{% endfor %}
+        </div>
+      {% endif %}
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Активность</h1>
+<div class="columns">
+  <section class="col">
+    <form>
+      <input type="date" name="date" value="{{ day }}" min="2000-01-01"
+             onchange="if (this.value && this.validity.valid) this.form.submit()">
+    </form>
+    <h3>Intervals.icu</h3>
+    <form method="post" action="{{ url_for('intervals_import') }}">
+      <input name="athlete_id" placeholder="Athlete ID (например, i12345)" required>
+      <input type="password" name="api_key" placeholder="API Key" autocomplete="new-password" required>
+      <label class="row">
+        <input type="checkbox" name="included">
+        <span>Эти тренировки уже учтены в уровне активности</span>
+      </label>
+      <button>Загрузить за 7 дней</button>
+    </form>
+    <p><b>Дополнительная нагрузка: {{ items|rejectattr('included')|sum(attribute='kcal')|round|int }} ккал</b><br>
+      Включено в план: {{ items|selectattr('included')|sum(attribute='kcal')|round|int }} ккал</p>
+    <div class="scroll">
+      {% for w in items %}
+        <div class="row">
+          <span title="{{ w.name }}">{{ w.name|truncate(30, True, '…', 0) }}: {{ w.kcal|round|int }} ккал
+            {% if w.included %}(в плане){% endif %}</span>
+          <form method="post" action="{{ url_for('delete_workout', workout_id=w.id) }}">
+            <button>Удалить</button>
+          </form>
+        </div>
+      {% else %}
+        <p>За этот день записей нет</p>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="col">
+    <form method="post">
+      <input type="hidden" name="date" value="{{ day }}">
+      <input name="name" placeholder="Что делали" maxlength="100" required>
+      <input name="kcal" placeholder="Сожжено, ккал" required>
+      <label class="row">
+        <input type="checkbox" name="included" {% if usually_included %}checked{% endif %}>
+        <span>Это обычная тренировка, она учтена в уровне активности профиля</span>
+      </label>
+      <button>Добавить</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

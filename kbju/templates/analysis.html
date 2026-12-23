@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Анализ за неделю</h1>
+<div class="columns">
+  <section class="col">
+    <form>
+      <label>Последний день недели</label>
+      <input type="date" name="date" value="{{ end }}" min="2000-01-01"
+             onchange="if (this.value && this.validity.valid) this.form.submit()">
+    </form>
+    <table>
+      <tr><th>День</th><th>Съел</th><th>Траты</th><th>Разница</th></tr>
+      {% for r in rows %}
+        <tr>
+          <td>{{ r.date.strftime('%d.%m') }}</td>
+          <td>{{ r.kcal|round|int if r.logged else '—' }}</td>
+          <td>{{ r.spent|round|int }}</td>
+          <td>{{ '%+d' % r['diff']|round|int if r.logged else '—' }}</td>
+        </tr>
+      {% endfor %}
+    </table>
+    {% if avg %}
+      <h3>В среднем за день <small>(дней с записями: {{ count }})</small></h3>
+      <div class="stats">
+        <div class="stat"><b>{{ avg.kcal|int }}</b>съедено, ккал</div>
+        <div class="stat"><b>{{ avg.spent|int }}</b>траты, ккал</div>
+        <div class="stat {{ 'over' if avg['diff'] > 0 else 'under' }}">
+          <b>{{ '%+d' % avg['diff'] }}</b>разница, ккал</div>
+        <div class="stat"><b>{{ avg.protein|int }} г</b>белки</div>
+        <div class="stat"><b>{{ avg.fat|int }} г</b>жиры</div>
+        <div class="stat"><b>{{ avg.carbs|int }} г</b>углеводы</div>
+      </div>
+    {% else %}
+      <p>За эту неделю нет записей о еде</p>
+    {% endif %}
+  </section>
+
+  <section class="col">
+    <img src="data:image/png;base64,{{ chart }}" alt="График за неделю" style="width: 100%">
+  </section>
+</div>
+{% endblock %}
